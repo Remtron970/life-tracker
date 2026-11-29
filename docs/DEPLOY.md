@@ -5,7 +5,16 @@
 Life Tracker is a static web app: hosting it is free and takes ~5 minutes.
 You need the code in a GitHub repository first.
 
-## Option A — Vercel (recommended)
+## This copy: GitHub Pages (already set up)
+This repository publishes itself to **https://remtron970.github.io/life-tracker/**.
+`.github/workflows/website.yml` builds `apps/web` on every push to `main` and
+pushes the result to the `gh-pages` branch. If the address shows a 404, open the
+repository's **Settings → Pages** and set **Source** to *Deploy from a branch*,
+branch **gh-pages**, folder **/ (root)**. GitHub Pages can't send custom security
+headers, so the Content-Security-Policy in `apps/web/public/_headers` only applies
+on Vercel/Netlify/Cloudflare.
+
+## Option A — Vercel
 1. Go to **vercel.com** → sign in with GitHub → **Add New… → Project**.
 2. Import the repository that contains Life Tracker.
 3. Set **Root Directory** to `apps/web`. `vercel.json` there sets the

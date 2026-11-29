@@ -1,0 +1,48 @@
+# Life Tracker website: builds the app on every push to main and publishes it
+# to GitHub Pages (the gh-pages branch) at https://remtron970.github.io/life-tracker/
+name: Website
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: website
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    env:
+      # Both values are public by design: data is protected by the database's
+      # privacy rules (Row Level Security). Never put the service_role key here.
+      VITE_SUPABASE_URL: https://updggfjemmiczdlyjbpz.supabase.co
+      VITE_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVwZGdnZmplbW1pY3pkbHlqYnB6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5MTc0NzIsImV4cCI6MjExMTQ5MzQ3Mn0.V25-7GXSwJCPeo4WiOrXOtm1jgJzgFcF0JYL_Q7BAeI
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: node scripts/secrets-scan.mjs dist
+      - name: Publish to the gh-pages branch
+        run: |
+          cd dist
+          touch .nojekyll
+          cp index.html 404.html
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Publish ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gh-pages
