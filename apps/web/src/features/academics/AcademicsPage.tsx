@@ -8,6 +8,7 @@ import {
   Badge,
   Button,
   Card,
+  Chip,
   EmptyState,
   IconButton,
   PageHeader,
@@ -15,13 +16,15 @@ import {
   SectionTitle,
   Sheet,
   Skeleton,
+  useToast,
 } from "../../components/ui";
 import { itemVariants, listVariants } from "../../lib/motion";
 import { store } from "../../lib/store/schema";
+import { useCollection } from "../../lib/store/StoreProvider";
 import { CourseForm, COLOR_CLASS, COLOR_SWATCH, GpaSettingsForm, PastCourseForm, TermsForm } from "./forms";
 import { recentChange, type CourseSummary } from "./grades";
 import { LEVEL_LABEL } from "./types";
-import { useAcademics } from "./useAcademics";
+import { linkScheduleClasses, markNotClasses, notClasses, unlinkedScheduleClasses, useAcademics } from "./useAcademics";
 
 const BarSeries = lazy(() => import("../../components/charts/Charts").then((m) => ({ default: m.BarSeries })));
 
@@ -57,6 +60,8 @@ export function AcademicsPage() {
           </div>
         }
       />
+
+      <ScheduleClassesCard />
 
       {a.courses.length === 0 ? (
         <Card>
@@ -275,5 +280,44 @@ function PastList() {
         </div>
       ))}
     </div>
+  );
+}
+
+/** Classes typed into the Schedule that aren't in Academics yet: add them in one tap instead of retyping. */
+function ScheduleClassesCard() {
+  const blocks = useCollection(store.blocks);
+  const toast = useToast();
+  const [hidden, setHidden] = useState(notClasses);
+  const names = unlinkedScheduleClasses(blocks).filter((n) => !hidden.includes(n.toLowerCase()));
+  const [off, setOff] = useState<string[]>([]);
+  if (!names.length) return null;
+  const picked = names.filter((n) => !off.includes(n));
+  const hideRest = (rest: string[]) => setHidden(markNotClasses(rest));
+  return (
+    <SectionCard title="Add classes from your schedule" subtitle="Tap to leave out things that aren't classes, like Lunch." icon={CalendarRange} accent="bg-brand-soft text-brand-ink">
+      <div className="flex flex-wrap gap-2">
+        {names.map((n) => (
+          <Chip key={n} selected={!off.includes(n)} onClick={() => setOff((o) => (o.includes(n) ? o.filter((x) => x !== n) : [...o, n]))}>
+            {n}
+          </Chip>
+        ))}
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button
+          icon={Plus}
+          disabled={!picked.length}
+          onClick={() => {
+            linkScheduleClasses(picked);
+            hideRest(names.filter((n) => off.includes(n)));
+            toast({ tone: "success", title: `Added ${picked.length} class${picked.length === 1 ? "" : "es"}`, body: "Your schedule and grades are now linked." });
+          }}
+        >
+          Add {picked.length} class{picked.length === 1 ? "" : "es"}
+        </Button>
+        <Button variant="ghost" onClick={() => hideRest(names)}>
+          Not now
+        </Button>
+      </div>
+    </SectionCard>
   );
 }

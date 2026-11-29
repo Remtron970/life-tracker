@@ -709,8 +709,21 @@ try {
       await d.getByRole("button", { name: "Add class" }).click();
       await d.waitFor({ state: "detached", timeout: 2000 }).catch(() => {});
     };
-    await addBlock("All classes", "Biology", "08:00", "08:45");
-    await addBlock("A day", "Biology", "08:00", "09:30");
+    // One class on two days at once, each with its own times.
+    await p.getByRole("region", { name: "All classes" }).getByRole("button", { name: "Add class" }).click();
+    {
+      const d = p.getByRole("dialog");
+      await d.getByRole("textbox", { name: "Name" }).fill("Biology");
+      ok(await d.getByRole("switch", { name: "Track grades for this class" }).getAttribute("aria-checked") === "true", "a new schedule class is added to Academics by default");
+      await d.getByLabel("Starts").fill("08:00");
+      await d.getByLabel("Ends").fill("08:45");
+      await d.getByRole("button", { name: "A day", exact: true }).click();
+      ok(await d.getByLabel("A day starts").inputValue() === "08:00", "a second day starts with the times already entered");
+      await d.getByLabel("A day ends").fill("09:30");
+      await d.getByRole("button", { name: "Add class" }).click();
+      await d.waitFor({ state: "detached", timeout: 2000 }).catch(() => {});
+    }
+    ok((await p.getByRole("region", { name: "A day" }).innerText()).includes("Biology"), "one form puts the class on both days");
     await addBlock("A day", "English", "09:40", "11:10");
     await addBlock("B day", "Chemistry", "08:00", "09:30");
     await p.getByRole("region", { name: "A day" }).getByRole("button", { name: "Add class" }).click();
@@ -722,6 +735,16 @@ try {
     await p.keyboard.press("Escape");
     await d.waitFor({ state: "detached", timeout: 2000 }).catch(() => {});
     ok(await p.getByText(/Check: today \(Wednesday\) is A day/).isVisible(), "today starts as an A day");
+    await p.getByRole("region", { name: "B day" }).getByRole("button", { name: "Add class" }).click();
+    {
+      const d = p.getByRole("dialog");
+      await d.getByRole("textbox", { name: "Name" }).fill("Lunch");
+      await d.getByRole("switch", { name: "Track grades for this class" }).click();
+      await d.getByLabel("Starts").fill("11:30");
+      await d.getByLabel("Ends").fill("12:00");
+      await d.getByRole("button", { name: "Add class" }).click();
+      await d.waitFor({ state: "detached", timeout: 2000 }).catch(() => {});
+    }
     const vs = await axe(p);
     ok(vs.length === 0, `schedule setup passes axe${vs.length ? ": " + vs.map((x) => `${x.id} (${x.nodes.length})`).join(", ") : ""}`);
     if (vs.length) for (const x of vs) for (const n of x.nodes.slice(0, 3)) console.log(`      ${x.id}: ${n.target.join(" ")} — ${n.failureSummary?.split("\n")[1]?.trim()}`);
@@ -750,6 +773,13 @@ try {
     await p.getByRole("radio", { name: "Week" }).click();
     await settle(p, 400);
     ok((await p.locator("main").innerText()).includes("Thanksgiving"), "Week view shows the day off");
+    await p.goto(`${URL}#/academics`);
+    await settle(p);
+    {
+      const text = await p.locator("main").innerText();
+      ok(["Biology", "English", "Chemistry"].every((n) => text.includes(n)) && !text.includes("Lunch"), "schedule classes appear in Academics (Lunch left out), no retyping");
+      ok(!(await p.getByText("Add classes from your schedule").count()), "nothing left to bring over from the schedule");
+    }
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/phone-schedule-week.png`, fullPage: true });
 
     // Assignments

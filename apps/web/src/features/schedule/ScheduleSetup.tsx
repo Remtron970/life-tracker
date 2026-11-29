@@ -1,10 +1,11 @@
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { Badge, Button, Chip, IconButton, SectionCard, Select, Sheet, TextField, useToast } from "../../components/ui";
+import { Badge, Button, Chip, IconButton, SectionCard, Select, Sheet, Switch, TextField, useToast } from "../../components/ui";
 import { usePrefs } from "../../lib/prefs";
 import { formatTime } from "../../lib/schedule";
 import { store } from "../../lib/store/schema";
 import { localDate } from "../academics/grades";
+import { findOrCreateCourse, markNotClasses } from "../academics/useAcademics";
 import { isTime, overlaps, PRESETS, type DayType, type ScheduleBlock, type ScheduleSettings } from "./blockSchedule";
 import { useSchedule } from "./useSchedule";
 
@@ -86,7 +87,10 @@ export function ScheduleSetup() {
             }
           >
             {mine.length === 0 ? (
-              <p className="text-[14px] text-muted">No classes yet. Add the classes and times for a {t.name}.</p>
+              <div className="space-y-2">
+                <p className="text-[14px] text-muted">No classes yet. Add the classes and times for a {t.name}.</p>
+                <CopyClasses to={t} from={s.dayTypes.filter((o) => o.id !== t.id && s.blocks.some((b) => b.dayTypeId === o.id))} />
+              </div>
             ) : (
               <ul className="divide-y divide-line">
                 {mine.map((b) => (
@@ -210,6 +214,30 @@ export function ScheduleSetup() {
   );
 }
 
+/** Start an empty day type from another one's classes (times can be changed after). */
+function CopyClasses({ to, from }: { to: DayType; from: DayType[] }) {
+  const toast = useToast();
+  if (!from.length) return null;
+  return (
+    <div className="flex flex-wrap gap-2">
+      {from.map((o) => (
+        <Button
+          key={o.id}
+          size="sm"
+          variant="secondary"
+          onClick={() => {
+            const src = store.blocks.list().filter((b) => b.dayTypeId === o.id);
+            store.blocks.batch(() => src.forEach(({ id: _id, externalId: _ext, ...b }) => store.blocks.put({ ...b, source: "manual", dayTypeId: to.id } as ScheduleBlock)));
+            toast({ tone: "success", title: `Copied ${src.length} class${src.length === 1 ? "" : "es"} to ${to.name}`, body: "Tap a class to change its time." });
+          }}
+        >
+          Copy classes from {o.name}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 function swap<T>(a: T[], i: number, j: number) {
   const x = [...a];
   [x[i], x[j]] = [x[j], x[i]];
@@ -283,24 +311,50 @@ function AddDayType() {
   );
 }
 
+type DayTimes = { on: boolean; start: string; end: string };
+
 function BlockForm({ dayTypeId, block, onDone }: { dayTypeId: string; block?: ScheduleBlock; onDone: () => void }) {
   const courses = store.courses.list().filter((c) => !c.archived).sort((a, b) => a.name.localeCompare(b.name));
+  const dayTypes = store.dayTypes.list().sort((a, b) => a.sort - b.sort);
+  const toast = useToast();
   const [courseId, setCourseId] = useState(block?.courseId ?? "");
   const [title, setTitle] = useState(block?.title ?? "");
-  const [start, setStart] = useState(block?.start ?? "");
-  const [end, setEnd] = useState(block?.end ?? "");
+  // One row per day type: adding a class can put it on several days at once, each with its own times.
+  const [days, setDays] = useState<Record<string, DayTimes>>(() =>
+    Object.fromEntries(dayTypes.map((t) => [t.id, { on: t.id === dayTypeId, start: t.id === dayTypeId ? (block?.start ?? "") : "", end: t.id === dayTypeId ? (block?.end ?? "") : "" }])),
+  );
   const [room, setRoom] = useState(block?.room ?? "");
+  const [trackGrades, setTrackGrades] = useState(true);
   const [tried, setTried] = useState(false);
   const course = courses.find((c) => c.id === courseId);
   const name = (course?.name ?? title).trim();
-  const errors = {
-    title: !name ? "Pick a class or type a name (e.g. Lunch)." : undefined,
-    start: !isTime(start) ? "Enter a start time." : undefined,
-    end: !isTime(end) ? "Enter an end time." : end <= start ? "End time must be after the start time." : undefined,
-  };
-  const valid = !errors.title && !errors.start && !errors.end;
-  const others = store.blocks.list().filter((b) => b.dayTypeId === dayTypeId && b.id !== block?.id);
-  const clash = valid ? others.find((b) => b.start < end && start < b.end) : undefined;
+  const chosen = block ? [dayTypeId] : dayTypes.filter((t) => days[t.id]?.on).map((t) => t.id);
+  const many = chosen.length > 1;
+  const timeError = (d: DayTimes) => ({
+    start: !isTime(d.start) ? "Enter a start time." : undefined,
+    end: !isTime(d.end) ? "Enter an end time." : d.end <= d.start ? "End time must be after the start time." : undefined,
+  });
+  const nameError = !name ? "Pick a class or type a name (e.g. Lunch)." : undefined;
+  const valid = !nameError && chosen.length > 0 && chosen.every((id) => { const e = timeError(days[id]); return !e.start && !e.end; });
+  const clashes = chosen
+    .map((id) => {
+      const d = days[id];
+      if (!isTime(d.start) || !isTime(d.end) || d.end <= d.start) return null;
+      const hit = store.blocks.list().find((b) => b.dayTypeId === id && b.id !== block?.id && b.start < d.end && d.start < b.end);
+      return hit ? { day: dayTypes.find((t) => t.id === id)?.name ?? "", hit } : null;
+    })
+    .filter((x): x is { day: string; hit: ScheduleBlock } => !!x);
+  const setDay = (id: string, patch: Partial<DayTimes>) =>
+    setDays((cur) => {
+      const next = { ...cur, [id]: { ...cur[id], ...patch } };
+      // Turning a day on starts it with the times already entered for another day.
+      if (patch.on && !cur[id].start && !cur[id].end) {
+        const from = dayTypes.map((t) => cur[t.id]).find((d) => d.on && (d.start || d.end));
+        if (from) next[id] = { ...next[id], start: from.start, end: from.end };
+      }
+      return next;
+    });
+  const showTrack = !course && !!title.trim() && !courses.some((c) => c.name.trim().toLowerCase() === title.trim().toLowerCase());
 
   return (
     <form
@@ -310,16 +364,22 @@ function BlockForm({ dayTypeId, block, onDone }: { dayTypeId: string; block?: Sc
         e.preventDefault();
         setTried(true);
         if (!valid) return;
-        store.blocks.put({
-          ...(block ?? {}),
-          dayTypeId,
-          courseId: course?.id ?? null,
-          title: name.slice(0, 80),
-          teacher: course?.teacher ?? block?.teacher ?? "",
-          room: (room || course?.room || "").slice(0, 40),
-          start,
-          end,
-        } as ScheduleBlock);
+        const linked = course ?? (showTrack && trackGrades ? findOrCreateCourse(name, room) : courses.find((c) => c.name.trim().toLowerCase() === name.toLowerCase()));
+        store.blocks.batch(() => {
+          for (const id of chosen)
+            store.blocks.put({
+              ...(block ?? {}),
+              dayTypeId: id,
+              courseId: linked?.id ?? null,
+              title: (linked?.name ?? name).slice(0, 80),
+              teacher: linked?.teacher ?? block?.teacher ?? "",
+              room: (room || linked?.room || "").slice(0, 40),
+              start: days[id].start,
+              end: days[id].end,
+            } as ScheduleBlock);
+        });
+        if (showTrack && !trackGrades) markNotClasses([name]);
+        if (linked && !course && !block && showTrack && trackGrades) toast({ tone: "success", title: `${linked.name} added to Academics`, body: "You can enter its grades there." });
         onDone();
       }}
     >
@@ -333,17 +393,45 @@ function BlockForm({ dayTypeId, block, onDone }: { dayTypeId: string; block?: Sc
           ))}
         </Select>
       )}
-      {!course && <TextField id="block-title" label="Name" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Biology, Lunch, Advisory" error={tried ? errors.title : undefined} data-autofocus />}
-      <div className="grid grid-cols-2 gap-3">
-        <TextField id="block-start" label="Starts" type="time" value={start} onChange={(e) => setStart(e.target.value)} error={tried ? errors.start : undefined} />
-        <TextField id="block-end" label="Ends" type="time" value={end} onChange={(e) => setEnd(e.target.value)} error={tried ? errors.end : undefined} />
-      </div>
-      <TextField id="block-room" label="Room" value={room} onChange={(e) => setRoom(e.target.value)} placeholder={course?.room || "Optional"} />
-      {clash && (
-        <p className="rounded-xl bg-accent-yellow/14 px-3 py-2 text-[13px]" role="status">
-          Overlaps with {clash.title} ({at(clash.start)}–{at(clash.end)}). Save anyway if that's right.
-        </p>
+      {!course && <TextField id="block-title" label="Name" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Biology, Lunch, Advisory" error={tried ? nameError : undefined} data-autofocus />}
+      {showTrack && !block && (
+        <Switch checked={trackGrades} onChange={setTrackGrades} label="Track grades for this class" description="Also adds it to Academics. Turn off for things like Lunch." />
       )}
+
+      {!block && dayTypes.length > 1 && (
+        <fieldset>
+          <legend className="mb-1.5 text-[13px] font-semibold">Which days does it meet?</legend>
+          <div className="flex flex-wrap gap-2">
+            {dayTypes.map((t) => (
+              <Chip key={t.id} selected={days[t.id]?.on} onClick={() => setDay(t.id, { on: !days[t.id]?.on })}>
+                {t.name}
+              </Chip>
+            ))}
+          </div>
+          {tried && chosen.length === 0 && <p className="mt-1.5 text-[13px] text-accent-red">Pick at least one day.</p>}
+        </fieldset>
+      )}
+
+      {(block ? [dayTypeId] : chosen).map((id) => {
+        const d = days[id];
+        const err = timeError(d);
+        const label = dayTypes.find((t) => t.id === id)?.name ?? "";
+        return (
+          <div key={id}>
+            {many && <p className="mb-1.5 text-[13px] font-semibold">{label}</p>}
+            <div className="grid grid-cols-2 gap-3">
+              <TextField id={`block-start-${id}`} label={many ? `${label} starts` : "Starts"} type="time" value={d.start} onChange={(e) => setDay(id, { start: e.target.value })} error={tried ? err.start : undefined} />
+              <TextField id={`block-end-${id}`} label={many ? `${label} ends` : "Ends"} type="time" value={d.end} onChange={(e) => setDay(id, { end: e.target.value })} error={tried ? err.end : undefined} />
+            </div>
+          </div>
+        );
+      })}
+      <TextField id="block-room" label="Room" value={room} onChange={(e) => setRoom(e.target.value)} placeholder={course?.room || "Optional"} />
+      {clashes.map(({ day, hit }) => (
+        <p key={day} className="rounded-xl bg-accent-yellow/14 px-3 py-2 text-[13px]" role="status">
+          {many ? `${day}: overlaps` : "Overlaps"} with {hit.title} ({at(hit.start)}–{at(hit.end)}). Save anyway if that's right.
+        </p>
+      ))}
       <div className="flex gap-2">
         {block && (
           <Button

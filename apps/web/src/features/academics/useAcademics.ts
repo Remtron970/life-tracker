@@ -5,7 +5,7 @@ import { useCollection } from "../../lib/store/StoreProvider";
 import { newId } from "../../lib/store/collection";
 import type { ImportPlan } from "./csvImport";
 import { averageOf, cumulativeGpa, gradeHistory, localDate, summarizeCourses, termGpa } from "./grades";
-import type { Course, GradeCategory, GradeItem } from "./types";
+import { COURSE_COLORS, type Course, type GradeCategory, type GradeItem } from "./types";
 
 /** Everything the Academics screens need, recomputed only when data changes. */
 export function useAcademics() {
@@ -107,4 +107,77 @@ export function applyImport(plan: ImportPlan): number {
     }
   });
   return plan.items.length;
+}
+
+const nameKey = (s: string) => s.trim().toLowerCase();
+
+/** The active class with this name (any case), or a new one with sensible defaults. */
+export function findOrCreateCourse(name: string, room = "", teacher = ""): Course {
+  const clean = name.trim().slice(0, 80);
+  const existing = store.courses.list().find((c) => !c.archived && nameKey(c.name) === nameKey(clean));
+  if (existing) return existing;
+  const count = store.courses.list().length;
+  return store.courses.put({
+    termId: store.terms.list().find((t) => t.isCurrent)?.id ?? null,
+    name: clean,
+    teacher: teacher.slice(0, 80),
+    room: room.slice(0, 40),
+    color: COURSE_COLORS[count % COURSE_COLORS.length],
+    credits: 1,
+    level: "regular",
+    gradingMode: "points",
+    manualPercent: null,
+    scaleId: null,
+    archived: false,
+  } as Course);
+}
+
+/** Schedule blocks not linked to a class, grouped by name (e.g. "Biology" on A day and All classes). */
+export function unlinkedScheduleClasses(blocks: { courseId: string | null; title: string }[]): string[] {
+  const seen = new Map<string, string>();
+  for (const b of blocks) if (!b.courseId && b.title.trim() && !seen.has(nameKey(b.title))) seen.set(nameKey(b.title), b.title.trim());
+  return [...seen.values()].sort((a, b) => a.localeCompare(b));
+}
+
+/** Add these schedule classes to Academics and link every matching block to them. Returns how many were linked. */
+export function linkScheduleClasses(names: string[]): number {
+  const wanted = new Set(names.map(nameKey));
+  const ids = new Map<string, string>();
+  store.courses.batch(() => {
+    for (const b of store.blocks.list())
+      if (!b.courseId && wanted.has(nameKey(b.title)) && !ids.has(nameKey(b.title))) ids.set(nameKey(b.title), findOrCreateCourse(b.title, b.room, b.teacher).id);
+  });
+  let n = 0;
+  store.blocks.batch(() => {
+    for (const b of store.blocks.list()) {
+      const id = !b.courseId ? ids.get(nameKey(b.title)) : undefined;
+      if (id) {
+        store.blocks.patch(b.id, { courseId: id });
+        n++;
+      }
+    }
+  });
+  return n;
+}
+
+const NOT_CLASSES_KEY = "lt.academics.notClasses";
+
+/** Schedule names the user said aren't classes (e.g. Lunch), lower-cased. Kept on this device only. */
+export function notClasses(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(NOT_CLASSES_KEY) ?? "[]");
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+export function markNotClasses(names: string[]): string[] {
+  const next = [...new Set([...notClasses(), ...names.map(nameKey)])];
+  try {
+    localStorage.setItem(NOT_CLASSES_KEY, JSON.stringify(next));
+  } catch {
+    /* private mode: hidden for now only */
+  }
+  return next;
 }
