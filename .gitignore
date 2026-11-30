@@ -7,3 +7,6 @@ dist-cloud/
 !.env.cloudtest
 !.env.preview
 dist-preview/
+
+# Supabase CLI local cache
+supabase/.temp/
