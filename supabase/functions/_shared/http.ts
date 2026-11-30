@@ -5,7 +5,8 @@ import { allowedOrigins } from "./origins.ts";
 /** Shared plumbing for Life Tracker's Edge Functions. */
 
 export const env = (name: string) => {
-  const v = Deno.env.get(name);
+  // Pasted secrets often carry stray spaces, newlines or quotes; Google rejects those as an unknown client.
+  const v = Deno.env.get(name)?.trim().replace(/^["']|["']$/g, "").trim();
   if (!v) throw new Error(`Server is missing the ${name} secret`);
   return v;
 };

@@ -1,5 +1,5 @@
 // POST /functions/v1/school-sync — sync the signed-in user's school connections now.
-import { cors, json, requireUser, serviceClient, tokenKey } from "../_shared/http.ts";
+import { cors, env, json, requireUser, serviceClient, tokenKey } from "../_shared/http.ts";
 import { runSchoolSync, SyncError, type Integration } from "../_shared/school/runSync.ts";
 
 Deno.serve(async (req) => {
@@ -13,7 +13,7 @@ Deno.serve(async (req) => {
   if (error) return json(req, 500, { error: "Couldn't load connections" });
 
   const key = await tokenKey();
-  const google = Deno.env.get("GOOGLE_CLIENT_ID") ? { clientId: Deno.env.get("GOOGLE_CLIENT_ID")!, clientSecret: Deno.env.get("GOOGLE_CLIENT_SECRET") ?? "" } : undefined;
+  const google = Deno.env.get("GOOGLE_CLIENT_ID")?.trim() ? { clientId: env("GOOGLE_CLIENT_ID"), clientSecret: Deno.env.get("GOOGLE_CLIENT_SECRET")?.trim() ? env("GOOGLE_CLIENT_SECRET") : "" } : undefined;
   const results: Record<string, unknown> = {};
   for (const i of (integrations ?? []) as Integration[]) {
     try {
