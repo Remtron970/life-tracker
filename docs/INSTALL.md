@@ -109,8 +109,9 @@ Connect**. Calendar files (.ics) work without this.
 ## Deploy every function at once
 From the `life-tracker` folder, after `supabase login` and `supabase link`:
 ```bash
-supabase functions deploy school-sync school-connect-canvas google-auth email-sync email-summarize \
+supabase functions deploy school-sync school-connect-canvas email-sync email-summarize \
   calendar-sync news-refresh ai-chat health-token push-test
+supabase functions deploy google-auth --no-verify-jwt   # Google's sign-in redirect arrives without a Supabase login
 supabase functions deploy health-ingest --no-verify-jwt
 supabase functions deploy push-send --no-verify-jwt
 ```

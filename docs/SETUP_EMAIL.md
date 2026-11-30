@@ -28,7 +28,8 @@ The only way to know is to try: if it's blocked, Google shows an
    warning for a personal app; that's expected).
 4. Deploy the functions (from the `life-tracker` folder):
    ```bash
-   supabase functions deploy google-auth email-sync email-summarize
+   supabase functions deploy email-sync email-summarize
+   supabase functions deploy google-auth --no-verify-jwt
    ```
    (`google-auth` replaces the earlier `google-classroom-auth`; the Classroom
    redirect URI becomes `…/functions/v1/google-auth`.)

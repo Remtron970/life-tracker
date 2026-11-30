@@ -17,7 +17,8 @@ Part C).
    delete events in Google.
 3. Deploy (from the `life-tracker` folder):
    ```bash
-   supabase functions deploy google-auth calendar-sync
+   supabase functions deploy calendar-sync
+   supabase functions deploy google-auth --no-verify-jwt
    ```
 4. In the app: **Calendar → Settings → Connect Google Calendar** → choose your
    account → Allow.
