@@ -6,6 +6,7 @@ import { formatTime } from "../../lib/schedule";
 import { store } from "../../lib/store/schema";
 import { localDate } from "../academics/grades";
 import { findOrCreateCourse, markNotClasses } from "../academics/useAcademics";
+import { LEVEL_LABEL, type CourseLevel } from "../academics/types";
 import { isTime, overlaps, PRESETS, type DayType, type ScheduleBlock, type ScheduleSettings } from "./blockSchedule";
 import { useSchedule } from "./useSchedule";
 
@@ -325,6 +326,7 @@ function BlockForm({ dayTypeId, block, onDone }: { dayTypeId: string; block?: Sc
   );
   const [room, setRoom] = useState(block?.room ?? "");
   const [trackGrades, setTrackGrades] = useState(true);
+  const [level, setLevel] = useState<CourseLevel>("regular");
   const [tried, setTried] = useState(false);
   const course = courses.find((c) => c.id === courseId);
   const name = (course?.name ?? title).trim();
@@ -364,7 +366,7 @@ function BlockForm({ dayTypeId, block, onDone }: { dayTypeId: string; block?: Sc
         e.preventDefault();
         setTried(true);
         if (!valid) return;
-        const linked = course ?? (showTrack && trackGrades ? findOrCreateCourse(name, room) : courses.find((c) => c.name.trim().toLowerCase() === name.toLowerCase()));
+        const linked = course ?? (showTrack && trackGrades ? findOrCreateCourse(name, room, "", level) : courses.find((c) => c.name.trim().toLowerCase() === name.toLowerCase()));
         store.blocks.batch(() => {
           for (const id of chosen)
             store.blocks.put({
@@ -396,6 +398,15 @@ function BlockForm({ dayTypeId, block, onDone }: { dayTypeId: string; block?: Sc
       {!course && <TextField id="block-title" label="Name" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Biology, Lunch, Advisory" error={tried ? nameError : undefined} data-autofocus />}
       {showTrack && !block && (
         <Switch checked={trackGrades} onChange={setTrackGrades} label="Track grades for this class" description="Also adds it to Academics. Turn off for things like Lunch." />
+      )}
+      {showTrack && !block && trackGrades && (
+        <Select id="block-level" label="Level" value={level} onChange={(e) => setLevel(e.target.value as CourseLevel)} hint="Honors and AP add the bonus point to your weighted GPA.">
+          {(Object.keys(LEVEL_LABEL) as CourseLevel[]).map((l) => (
+            <option key={l} value={l}>
+              {LEVEL_LABEL[l]}
+            </option>
+          ))}
+        </Select>
       )}
 
       {!block && dayTypes.length > 1 && (

@@ -713,6 +713,7 @@ try {
       const d = p.getByRole("dialog");
       await d.getByRole("textbox", { name: "Name" }).fill("Biology");
       ok(await d.getByRole("switch", { name: "Track grades for this class" }).getAttribute("aria-checked") === "true", "a new schedule class is added to Academics by default");
+      await d.getByRole("combobox", { name: "Level" }).selectOption("ap");
       await d.getByLabel("Starts").fill("08:00");
       await d.getByLabel("Ends").fill("08:45");
       await d.getByRole("button", { name: "A day", exact: true }).click();
@@ -777,6 +778,7 @@ try {
       const text = await p.locator("main").innerText();
       ok(["Biology", "English", "Chemistry"].every((n) => text.includes(n)) && !text.includes("Lunch"), "schedule classes appear in Academics (Lunch left out), no retyping");
       ok(!(await p.getByText("Add classes from your schedule").count()), "nothing left to bring over from the schedule");
+      ok(/\bAP\b/.test(text), "the level picked in the schedule (AP) carries over to Academics");
     }
     if (SHOTS) await p.screenshot({ path: `${SHOTS}/phone-schedule-week.png`, fullPage: true });
 

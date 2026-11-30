@@ -5,7 +5,7 @@ import { useCollection } from "../../lib/store/StoreProvider";
 import { newId } from "../../lib/store/collection";
 import type { ImportPlan } from "./csvImport";
 import { averageOf, cumulativeGpa, gradeHistory, localDate, summarizeCourses, termGpa } from "./grades";
-import { COURSE_COLORS, type Course, type GradeCategory, type GradeItem } from "./types";
+import { COURSE_COLORS, type Course, type CourseLevel, type GradeCategory, type GradeItem } from "./types";
 
 /** Everything the Academics screens need, recomputed only when data changes. */
 export function useAcademics() {
@@ -112,7 +112,7 @@ export function applyImport(plan: ImportPlan): number {
 const nameKey = (s: string) => s.trim().toLowerCase();
 
 /** The active class with this name (any case), or a new one with sensible defaults. */
-export function findOrCreateCourse(name: string, room = "", teacher = ""): Course {
+export function findOrCreateCourse(name: string, room = "", teacher = "", level: CourseLevel = "regular"): Course {
   const clean = name.trim().slice(0, 80);
   const existing = store.courses.list().find((c) => !c.archived && nameKey(c.name) === nameKey(clean));
   if (existing) return existing;
@@ -124,7 +124,7 @@ export function findOrCreateCourse(name: string, room = "", teacher = ""): Cours
     room: room.slice(0, 40),
     color: COURSE_COLORS[count % COURSE_COLORS.length],
     credits: 1,
-    level: "regular",
+    level,
     gradingMode: "points",
     manualPercent: null,
     scaleId: null,
