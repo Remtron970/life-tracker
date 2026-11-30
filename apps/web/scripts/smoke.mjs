@@ -643,16 +643,14 @@ try {
     await g.getByRole("button", { name: /Chemistry/ }).click();
     await settle(g, 500);
     ok(await g.getByText("81.8%").first().isVisible(), "imported class: 90/110 = 81.8% by points");
-    await g.getByRole("button", { name: "Edit class" }).click();
-    await g.getByRole("radio", { name: "Categories" }).click();
-    await g.getByRole("dialog").getByRole("button", { name: "Save class" }).click();
-    await settle(g, 500);
-    await g.getByRole("button", { name: "Edit", exact: true }).click();
+    ok(await g.getByText(/If your teacher weights these/).isVisible(), "imported categories without weights: the class page asks for the weights");
+    await g.getByRole("button", { name: "Add weights" }).click();
     await g.locator("#cat-weight-0").fill("60");
     await g.locator("#cat-weight-1").fill("40");
     await g.getByRole("button", { name: "Save categories" }).click();
     await settle(g, 500);
     ok(await g.getByText("88.0%").first().isVisible(), "weighted: 0.6×80 + 0.4×100 = 88.0%");
+    ok(await g.getByText("Now using category weights").isVisible(), "adding weights switches the class to weighted grading by itself");
 
     // Overview, past class, GPA settings
     await g.goto(`${URL}#/academics`);

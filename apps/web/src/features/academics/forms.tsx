@@ -299,7 +299,7 @@ export function ItemForm({
 // ---------------------------------------------------------------------------
 // Categories
 // ---------------------------------------------------------------------------
-export function CategoriesForm({ courseId, categories, onDone }: { courseId: string; categories: GradeCategory[]; onDone: () => void }) {
+export function CategoriesForm({ courseId, categories, onDone }: { courseId: string; categories: GradeCategory[]; onDone: (hasWeights: boolean) => void }) {
   const [rows, setRows] = useState(categories.map((c) => ({ id: c.id as string | undefined, name: c.name, weight: String(c.weight) })));
   const [tried, setTried] = useState(false);
   const parsed = rows.map((r) => ({ ...r, w: parseNum(r.weight) }));
@@ -315,7 +315,7 @@ export function CategoriesForm({ courseId, categories, onDone }: { courseId: str
         setTried(true);
         if (bad) return;
         saveCategories(courseId, parsed.map((r) => ({ id: r.id, name: r.name.trim().slice(0, 60), weight: r.w as number })));
-        onDone();
+        onDone(parsed.some((r) => (r.w ?? 0) > 0));
       }}
     >
       <p className="text-[13.5px] text-muted">Use the weights from your syllabus. Categories without grades yet are left out until they have some.</p>

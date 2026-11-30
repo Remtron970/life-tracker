@@ -164,9 +164,10 @@ export function CoursePage() {
         {course.gradingMode !== "manual" && <NeedCalculator courseId={course.id} />}
 
         {/* Categories */}
-        {course.gradingMode === "weighted" && (
+        {(course.gradingMode === "weighted" || (course.gradingMode === "points" && cats.length > 0)) && (
           <SectionCard
             title="Categories"
+            subtitle={course.gradingMode === "weighted" ? "Each category counts for its weight." : "Not weighted yet: every point counts the same."}
             icon={ListTree}
             accent="bg-accent-blue/10 text-accent-blue"
             action={
@@ -178,6 +179,19 @@ export function CoursePage() {
             {cats.length === 0 ? (
               <EmptyState compact icon={ListTree} title="No categories yet" body="Add the categories and weights from your syllabus (e.g. Tests 50%, Homework 20%)." action={<Button size="sm" onClick={() => setPanel("categories")}>Set up categories</Button>} />
             ) : (
+              <>
+              {(course.gradingMode === "points" || cats.every((c) => !c.weight)) && (
+                <div className="mb-3 rounded-xl bg-accent-yellow/14 px-3 py-2.5 text-[13.5px]" role="status">
+                  <p>
+                    {course.gradingMode === "points"
+                      ? "If your teacher weights these (for example Tests 60%, Homework 20%), add the weights from your syllabus or StudentVUE so your grade matches."
+                      : "Your categories don't have weights yet, so the grade can't be worked out. Add the weights from your syllabus or StudentVUE."}
+                  </p>
+                  <Button size="sm" className="mt-2" onClick={() => setPanel("categories")}>
+                    Add weights
+                  </Button>
+                </div>
+              )}
               <ul className="space-y-3">
                 {r.categories.map((c) => (
                   <li key={c.id}>
@@ -191,6 +205,7 @@ export function CoursePage() {
                   </li>
                 ))}
               </ul>
+              </>
             )}
           </SectionCard>
         )}
@@ -246,7 +261,13 @@ export function CoursePage() {
         <CourseForm course={course} onDone={() => { close(); toast({ tone: "success", title: "Class saved" }); }} />
       </Sheet>
       <Sheet open={panel === "categories"} onClose={close} title="Categories">
-        <CategoriesForm courseId={course.id} categories={cats} onDone={close} />
+        <CategoriesForm courseId={course.id} categories={cats} onDone={(weighted) => {
+          close();
+          if (weighted && course.gradingMode === "points") {
+            store.courses.patch(course.id, { gradingMode: "weighted" });
+            toast({ tone: "success", title: "Now using category weights", body: "Your grade counts each category for its share." });
+          }
+        }} />
       </Sheet>
       <Sheet open={panel === "add"} onClose={close} title="Add grade">
         <ItemForm courseId={course.id} categories={cats} onDone={() => { close(); toast({ tone: "success", title: "Grade added" }); }} />
