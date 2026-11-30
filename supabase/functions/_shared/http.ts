@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient, type User } from "npm:@supabase/supabase-js@2.119.2";
 import { importKey } from "./crypto.ts";
+import { allowedOrigins } from "./origins.ts";
 
 /** Shared plumbing for Life Tracker's Edge Functions. */
 
@@ -11,7 +12,7 @@ export const env = (name: string) => {
 
 /** Only the app's own address may call these functions from a browser. */
 export function cors(req: Request): Record<string, string> {
-  const allowed = (Deno.env.get("APP_URL") ?? "").split(",").map((s) => s.trim().replace(/\/+$/, "")).filter(Boolean);
+  const allowed = allowedOrigins(Deno.env.get("APP_URL") ?? "");
   const origin = req.headers.get("origin") ?? "";
   return {
     "Access-Control-Allow-Origin": allowed.includes(origin) ? origin : (allowed[0] ?? ""),
