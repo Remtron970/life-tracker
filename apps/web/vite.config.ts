@@ -51,6 +51,8 @@ export default defineConfig(({ mode }) => ({
   ],
   server: { host: true, port: 5173 },
   build: {
+    // Never inline font files as data: URLs; the Content-Security-Policy only allows fonts from this site.
+    assetsInlineLimit: (file: string) => (/\.(woff2?|ttf|otf)$/i.test(file) ? false : undefined),
     rolldownOptions: {
       output: {
         // Libraries in their own files: they change rarely, so browsers keep them cached across app updates.
