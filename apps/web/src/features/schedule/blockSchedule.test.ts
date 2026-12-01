@@ -36,6 +36,11 @@ describe("modified block calendar", () => {
       expect(["2026-11-24", "2026-11-25", "2026-11-27"].map((d) => (c.dayInfo(day(d)) as { dayTypeId: string }).dayTypeId)).toEqual(["A", "B", "A"]);
   });
 
+  it("with no school days picked, says so instead of calling every day a weekend", () => {
+    const none = new ScheduleCalendar({ ...settings, schoolDays: [] }, [], types);
+    expect(none.dayInfo(day("2026-12-01"))).toEqual({ school: false, why: "not_set_up", note: "No school days picked" });
+  });
+
   it("works backwards from the anchor too", () => {
     expect(["2026-11-17", "2026-11-18", "2026-11-19", "2026-11-20"].map(typeOf)).toEqual(["A", "B", "A", "B"]);
   });

@@ -129,6 +129,7 @@ export class ScheduleCalendar {
     const ex = this.exceptions.get(iso);
     if (ex?.kind === "no_school") return { school: false, why: "no_school", note: ex.note || undefined };
     if (ex?.kind === "day_type" && ex.dayTypeId && this.types.has(ex.dayTypeId)) return { school: true, dayTypeId: ex.dayTypeId, why: "exception" };
+    if (!s.schoolDays.length) return { school: false, why: "not_set_up", note: "No school days picked" };
     if (!s.schoolDays.includes(d.getDay())) return { school: false, why: "weekend" };
     if ((s.termStart && iso < s.termStart) || (s.termEnd && iso > s.termEnd)) return { school: false, why: "outside_term" };
 

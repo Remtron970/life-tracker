@@ -16,7 +16,7 @@ const VIEW_KEY = "lt.scheduleView";
 
 function offText(info: DayInfo) {
   if (info.school) return "";
-  return { weekend: "No school", no_school: info.note || "No school", outside_term: "Outside the school term", not_set_up: "Schedule not set up" }[info.why];
+  return { weekend: "No school", no_school: info.note || "No school", outside_term: "Outside the school term", not_set_up: info.note || "Schedule not set up" }[info.why];
 }
 
 export function SchedulePage() {

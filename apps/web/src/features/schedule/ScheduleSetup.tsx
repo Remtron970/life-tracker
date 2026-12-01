@@ -129,6 +129,11 @@ export function ScheduleSetup() {
               ))}
             </div>
           </div>
+          {settings.schoolDays.length === 0 && (
+            <p className="rounded-xl bg-accent-yellow/14 px-3 py-2 text-[13.5px]" role="alert">
+              No school days are picked, so every day shows as no school. Tap the days you have school (they turn orange).
+            </p>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             {settings.schoolDays.map((d) => (
               <Select
