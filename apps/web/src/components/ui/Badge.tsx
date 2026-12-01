@@ -43,8 +43,9 @@ export function Chip({
   return (
     <motion.button
       type="button"
-      whileTap={disabled ? undefined : { scale: 0.95 }}
-      transition={spring.snappy}
+      whileHover={disabled ? undefined : { scale: 1.07, y: -1 }}
+      whileTap={disabled ? undefined : { scale: 0.88 }}
+      transition={spring.bouncy}
       onClick={onClick}
       aria-pressed={selected}
       disabled={disabled}

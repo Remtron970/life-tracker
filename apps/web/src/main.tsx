@@ -8,6 +8,7 @@ import { SkeletonCard, ToastProvider } from "./components/ui";
 import { HomePage } from "./features/home/HomePage";
 import { AuthProvider } from "./lib/auth";
 import { PrefsProvider } from "./lib/prefs";
+import { installRipple } from "./lib/ripple";
 import { StoreProvider } from "./lib/store/StoreProvider";
 import "./styles.css";
 
@@ -101,6 +102,8 @@ const router =
     : import.meta.env.VITE_ROUTER === "memory"
       ? createMemoryRouter(routes)
       : createHashRouter(routes);
+
+installRipple();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

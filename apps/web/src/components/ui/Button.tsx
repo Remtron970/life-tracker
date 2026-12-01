@@ -37,12 +37,13 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     <motion.button
       ref={ref}
       type={type}
-      whileTap={disabled || loading ? undefined : { scale: 0.97 }}
-      transition={spring.snappy}
+      whileHover={disabled || loading ? undefined : { y: -2, scale: 1.03 }}
+      whileTap={disabled || loading ? undefined : { scale: 0.92, y: 0 }}
+      transition={spring.bouncy}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cx(
-        "inline-flex shrink-0 items-center justify-center font-semibold transition-[filter,background-color] select-none disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex shrink-0 items-center justify-center font-semibold transition-[filter,background-color,box-shadow] select-none hover:shadow-pop disabled:cursor-not-allowed disabled:opacity-50",
         VARIANTS[variant],
         SIZES[size],
         fullWidth && "w-full",
@@ -70,8 +71,9 @@ export function IconButton({
       type="button"
       aria-label={label}
       title={label}
-      whileTap={{ scale: 0.92 }}
-      transition={spring.snappy}
+      whileHover={{ scale: 1.12, rotate: -6 }}
+      whileTap={{ scale: 0.85, rotate: 0 }}
+      transition={spring.bouncy}
       className={cx("inline-flex shrink-0 items-center justify-center disabled:opacity-50", VARIANTS[variant], dims, className)}
       {...rest}
     >

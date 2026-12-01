@@ -27,9 +27,9 @@ export function Card({
       type="button"
       onClick={onClick}
       aria-label={label}
-      whileHover={{ y: -2 }}
-      whileTap={{ scale: 0.98 }}
-      transition={spring.soft}
+      whileHover={{ y: -6, scale: 1.015 }}
+      whileTap={{ scale: 0.96, y: 0 }}
+      transition={spring.bouncy}
       className={cx(base, "block w-full cursor-pointer text-left hover:shadow-pop")}
     >
       {children}

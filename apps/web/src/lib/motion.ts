@@ -11,19 +11,19 @@ export const spring = {
 export const duration = { fast: 0.15, base: 0.22, slow: 0.6, chart: 0.7 };
 
 export const pageVariants: Variants = {
-  initial: { opacity: 0, y: 8 },
-  enter: { opacity: 1, y: 0, transition: { duration: duration.base, ease: "easeOut" } },
+  initial: { opacity: 0, y: 24, scale: 0.985 },
+  enter: { opacity: 1, y: 0, scale: 1, transition: { type: "spring", stiffness: 260, damping: 24 } },
   exit: { opacity: 0, y: -4, transition: { duration: duration.fast, ease: "easeIn" } },
 };
 
 export const listVariants: Variants = {
   hidden: {},
-  show: { transition: { staggerChildren: 0.045 } },
+  show: { transition: { staggerChildren: 0.07 } },
 };
 
 export const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 12 },
-  show: { opacity: 1, y: 0, transition: spring.soft },
+  hidden: { opacity: 0, y: 24, scale: 0.97 },
+  show: { opacity: 1, y: 0, scale: 1, transition: spring.bouncy },
 };
 
 export const press = { whileTap: { scale: 0.97 } } as const;
