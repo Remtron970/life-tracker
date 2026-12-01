@@ -265,7 +265,7 @@ function ModeBanner({ demo, onToggle }: { demo: boolean; onToggle: () => void })
   const { prefs } = usePrefs();
   if (demo)
     return (
-      <div className="mb-5 flex flex-wrap items-center gap-3 rounded-[20px] border border-accent-purple/30 bg-accent-purple/8 px-4 py-3 text-[13.5px]">
+      <div className="mb-5 flex flex-wrap items-center gap-3 rounded-[20px] border border-accent-purple/30 bg-surface px-4 py-3 shadow-card text-[13.5px]">
         <FlaskConical size={18} className="shrink-0 text-accent-purple" aria-hidden />
         <div className="min-w-0 flex-1">
           <Badge tone="demo">Demo mode</Badge>
