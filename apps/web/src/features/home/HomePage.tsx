@@ -52,6 +52,14 @@ import {
   type ImportantKind,
 } from "./homeData";
 
+/** Where each section sits on wide screens: a two-column dashboard (stacked on phones, in the saved order). */
+const PLACE: Record<DashboardSectionId, string> = {
+  stats: "lg:col-span-12",
+  important: "lg:col-span-7 lg:col-start-1",
+  briefing: "lg:col-span-7 lg:col-start-1",
+  schedule: "lg:col-span-5 lg:col-start-8 lg:row-span-2",
+};
+
 export function HomePage() {
   const { prefs, update } = usePrefs();
   const now = useNow(15_000); // data refresh; the clock and countdowns tick on their own
@@ -69,20 +77,23 @@ export function HomePage() {
 
   return (
     <>
-      <Hero />
+      <Hero dayLabel={data.dayLabel?.(now) ?? null} onCustomize={() => setCustomizing(true)} />
       <InstallBanner />
       <ModeBanner demo={prefs.demo} onToggle={() => update({ demo: !prefs.demo })} />
+      <NowStrip data={data} />
 
-      <div className="mb-3 flex justify-end">
-        <Button variant="ghost" size="sm" icon={SlidersHorizontal} onClick={() => setCustomizing(true)}>
-          Customize Home
-        </Button>
-      </div>
-
-      <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-5 lg:grid-flow-row-dense lg:grid-cols-12 lg:items-start">
         <AnimatePresence initial={false}>
           {visible.map((s) => (
-            <motion.div key={s.id} layout transition={spring.soft} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <motion.div
+              key={s.id}
+              layout
+              className={PLACE[s.id]}
+              transition={spring.soft}
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+            >
               {sections[s.id]}
             </motion.div>
           ))}
@@ -104,11 +115,11 @@ function HeroBell() {
     <Link
       to="/notifications"
       aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
-      className="absolute top-3 right-3 grid h-10 w-10 place-items-center rounded-full bg-white/20 text-white backdrop-blur hover:bg-white/30 focus-visible:ring-2 focus-visible:ring-white"
+      className="relative grid h-11 w-11 place-items-center rounded-full bg-surface text-ink shadow-card hover:shadow-pop"
     >
       <Bell size={19} aria-hidden />
       {unread > 0 && (
-        <span className="absolute -top-0.5 -right-0.5 min-w-[18px] rounded-full bg-white px-1 text-center text-[11px] leading-[18px] font-bold text-brand-ink" aria-hidden>
+        <span className="absolute -top-0.5 -right-0.5 min-w-[18px] rounded-full bg-brand-strong px-1 text-center text-[11px] leading-[18px] font-bold text-on-brand" aria-hidden>
           {unread > 9 ? "9+" : unread}
         </span>
       )}
@@ -116,37 +127,135 @@ function HeroBell() {
   );
 }
 
-function Hero() {
+function Hero({ dayLabel, onCustomize }: { dayLabel: string | null; onCustomize: () => void }) {
   const now = useNow(1000);
   const { prefs } = usePrefs();
   const name = prefs.name.trim();
   const hour = now.getHours();
   const TimeIcon = hour < 12 ? Sunrise : hour < 19 ? Sun : Moon;
   return (
-    <section
-      aria-label="Greeting"
-      className="relative mb-5 overflow-hidden rounded-[24px] bg-gradient-to-br from-[var(--hero-from)] to-[var(--hero-to)] p-5 text-white shadow-card md:p-7"
-    >
-      <div className="pointer-events-none absolute -top-20 -right-16 h-64 w-64 rounded-full bg-[#ffb070]/45 blur-3xl" aria-hidden />
-      <div className="pointer-events-none absolute -bottom-24 left-1/3 h-48 w-48 rounded-full bg-[#ff7a1a]/40 blur-3xl" aria-hidden />
-      <div className="relative flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="flex items-center gap-1.5 text-[13px] font-medium">
-            <TimeIcon size={15} aria-hidden />
-            {formatLongDate(now)}
-          </p>
-          <h1 className="mt-1 text-[28px] leading-tight font-bold tracking-tight md:text-[36px]">
-            {greetingFor(now)}
-            {name ? `, ${name}` : ""}!
-          </h1>
-          <p className="mt-1 max-w-md text-[14.5px]">Here's what's happening today.</p>
-        </div>
-        <p className="tabular text-[30px] font-semibold tracking-tight md:text-[40px]" aria-hidden>
+    <section aria-label="Greeting" className="mb-5 flex flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0">
+        <p className="flex items-center gap-1.5 text-[13.5px] font-semibold text-muted">
+          <TimeIcon size={15} className="text-brand-ink" aria-hidden />
+          {formatLongDate(now)}
+          {dayLabel && (
+            <span className="ml-1 rounded-full bg-brand-soft px-2 py-0.5 text-[12px] font-bold text-brand-ink">{dayLabel}</span>
+          )}
+        </p>
+        <h1 className="mt-1.5 text-[32px] leading-[1.1] font-extrabold tracking-[-0.03em] md:text-[44px]">
+          {greetingFor(now)}
+          {name ? `, ${name}` : ""}
+          <span className="text-brand">.</span>
+        </h1>
+      </div>
+      <div className="flex items-center gap-2">
+        <p className="tabular hidden rounded-full bg-surface px-4 py-2.5 text-[15px] font-bold shadow-card sm:block" aria-hidden>
           {formatClock(now)}
         </p>
+        <HeroBell />
+        <IconButton icon={SlidersHorizontal} label="Customize Home" className="h-11 w-11 rounded-full bg-surface shadow-card" onClick={onCustomize} />
       </div>
-      <HeroBell />
     </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+const timeOf = (d: Date) => d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+const minsUntil = (d: Date, now: Date) => Math.max(0, Math.round((d.getTime() - now.getTime()) / 60000));
+const roomText = (r: string) => (/^room\b/i.test(r.trim()) ? r.trim() : `Room ${r.trim()}`);
+const inMins = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`);
+
+/** The "right now" strip: current or next class, what's due today, and the weather. */
+function NowStrip({ data }: { data: HomeData }) {
+  const now = useNow(30_000);
+  const navigate = useNavigate();
+  const source = data.scheduleFor ?? data.schedule;
+  const hasSchedule = !!data.scheduleFor || data.schedule.length > 0;
+  const st = scheduleStatus(source, now);
+  const endOfDay = new Date(now);
+  endOfDay.setHours(23, 59, 59, 999);
+  const dueToday = data.connected.school ? data.assignments.filter((a) => !a.done && a.dueAt >= now && a.dueAt <= endOfDay) : [];
+  const w = data.weather;
+
+  let main: { kicker: string; title: string; detail: string; progress?: number };
+  if (st.current) {
+    const left = minsUntil(st.current.end, now);
+    main = { kicker: "Now", title: st.current.block.title, detail: [st.current.block.room && roomText(st.current.block.room), `ends in ${inMins(left)}`].filter(Boolean).join(" · "), progress: st.current.progress };
+  } else if (st.next?.isToday) {
+    main = { kicker: "Up next", title: st.next.block.title, detail: `starts in ${inMins(minsUntil(st.next.start, now))} · ${timeOf(st.next.start)}` };
+  } else if (hasSchedule) {
+    main = { kicker: st.doneForToday ? "School's out" : "Today", title: st.doneForToday ? "Classes are done" : "No classes today", detail: st.next ? `Next: ${st.next.block.title}, ${st.next.start.toLocaleDateString(undefined, { weekday: "long" })}` : "Enjoy the free time" };
+  } else {
+    main = { kicker: "Schedule", title: "Add your classes", detail: "See the current class and a countdown here" };
+  }
+  const upcoming = st.current && st.next?.isToday ? st.next : null;
+
+  return (
+    <section aria-label="Right now" className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <motion.button
+        type="button"
+        onClick={() => navigate("/schedule")}
+        whileHover={{ y: -4 }}
+        whileTap={{ scale: 0.97 }}
+        transition={spring.bouncy}
+        className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[var(--hero-from)] to-[var(--hero-to)] p-5 text-left text-white shadow-card col-span-2"
+      >
+        <span className="pointer-events-none absolute -top-16 -right-10 h-44 w-44 rounded-full bg-[#ffb070]/40 blur-3xl" aria-hidden />
+        <span className="relative flex items-center gap-2 text-[12px] font-bold tracking-[0.12em] uppercase">
+          {st.current && <span className="h-2 w-2 animate-pulse rounded-full bg-white motion-reduce:animate-none" aria-hidden />}
+          {main.kicker}
+        </span>
+        <span className="relative mt-2 block truncate text-[26px] leading-tight font-extrabold tracking-tight">{main.title}</span>
+        <span className="relative mt-1 block text-[14px] font-medium text-white/90">{main.detail}</span>
+        {main.progress !== undefined && (
+          <span className="relative mt-4 block h-2 rounded-full bg-white/30" aria-hidden>
+            <span className="block h-2 rounded-full bg-white" style={{ width: `${Math.round(main.progress * 100)}%` }} />
+          </span>
+        )}
+      </motion.button>
+
+      {upcoming ? (
+        <NowTile label="Then" title={upcoming.block.title} detail={`${timeOf(upcoming.start)}${upcoming.block.room ? ` · ${roomText(upcoming.block.room)}` : ""}`} onClick={() => navigate("/schedule")} />
+      ) : (
+        <NowTile
+          label="Due today"
+          title={data.connected.school ? (dueToday.length ? `${dueToday.length} assignment${dueToday.length === 1 ? "" : "s"}` : "Nothing due") : "—"}
+          detail={data.connected.school ? dueToday.slice(0, 2).map((a) => a.title).join(" · ") || "You're all caught up" : "Add assignments to see them"}
+          onClick={() => navigate("/assignments")}
+        />
+      )}
+      {w ? (
+        <NowTile label="Weather" title={`${Math.round(w.temp)}° · ${w.label}`} detail={[w.place, w.hi !== null && w.lo !== null ? `H ${Math.round(w.hi)}° L ${Math.round(w.lo)}°` : null].filter(Boolean).join(" · ")} onClick={() => navigate("/news")} />
+      ) : upcoming ? (
+        <NowTile
+          label="Due today"
+          title={data.connected.school ? (dueToday.length ? `${dueToday.length} assignment${dueToday.length === 1 ? "" : "s"}` : "Nothing due") : "—"}
+          detail={data.connected.school ? dueToday.slice(0, 2).map((a) => a.title).join(" · ") || "You're all caught up" : "Add assignments to see them"}
+          onClick={() => navigate("/assignments")}
+        />
+      ) : (
+        <NowTile label="Weather" title="Add your city" detail="Today's forecast shows here" onClick={() => navigate("/news")} />
+      )}
+    </section>
+  );
+}
+
+function NowTile({ label, title, detail, onClick }: { label: string; title: string; detail: string; onClick: () => void }) {
+  return (
+    <motion.button
+      type="button"
+      onClick={onClick}
+      whileHover={{ y: -4 }}
+      whileTap={{ scale: 0.97 }}
+      transition={spring.bouncy}
+      className="min-w-0 rounded-[24px] border border-line/70 bg-surface p-4 text-left shadow-card hover:shadow-pop sm:p-5"
+    >
+      <span className="block text-[12px] font-bold tracking-[0.12em] text-muted uppercase">{label}</span>
+      <span className="mt-2 block truncate text-[17px] font-extrabold tracking-tight sm:text-[19px]">{title}</span>
+      <span className="mt-1 block truncate text-[13.5px] text-muted">{detail}</span>
+    </motion.button>
   );
 }
 
@@ -156,7 +265,7 @@ function ModeBanner({ demo, onToggle }: { demo: boolean; onToggle: () => void })
   const { prefs } = usePrefs();
   if (demo)
     return (
-      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-dashed border-accent-purple/60 bg-surface px-4 py-3 text-[13.5px]">
+      <div className="mb-5 flex flex-wrap items-center gap-3 rounded-[20px] border border-accent-purple/30 bg-accent-purple/8 px-4 py-3 text-[13.5px]">
         <FlaskConical size={18} className="shrink-0 text-accent-purple" aria-hidden />
         <div className="min-w-0 flex-1">
           <Badge tone="demo">Demo mode</Badge>
@@ -168,7 +277,7 @@ function ModeBanner({ demo, onToggle }: { demo: boolean; onToggle: () => void })
       </div>
     );
   return (
-    <div className="mb-4 flex items-start gap-3 rounded-2xl border border-dashed border-brand/50 bg-brand-soft/50 px-4 py-3 text-[13.5px]">
+    <div className="mb-5 flex items-start gap-3 rounded-[20px] border border-brand/25 bg-brand-soft/60 px-4 py-3.5 text-[13.5px]">
       <Info size={18} className="mt-0.5 shrink-0 text-brand-ink" aria-hidden />
       <div className="min-w-0 flex-1">
         <p>
@@ -216,16 +325,16 @@ function StatsGrid({ data, now }: { data: HomeData; now: Date }) {
   ];
   return (
     <section aria-labelledby="stats-h">
-      <h2 id="stats-h" className="mb-3 text-[17px] font-semibold">
+      <h2 id="stats-h" className="mb-3 text-[17px] font-bold tracking-tight">
         At a glance
       </h2>
-      <motion.ul variants={listVariants} initial="hidden" animate="show" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      <motion.ul variants={listVariants} initial="hidden" animate="show" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
         {cards.map((c) => {
           const sec = SECTION_BY_ID[c.section];
           const has = c.value !== undefined;
           return (
             <motion.li key={c.label} variants={itemVariants}>
-              <Card interactive onClick={() => navigate(sec.path)} className="h-full">
+              <Card interactive onClick={() => navigate(sec.path)} className="h-full border border-line/70 md:p-4!">
                 <div className="mb-3 flex items-center justify-between">
                   <IconChip icon={sec.icon} accent={sec.accent} />
                   {demo ? <Badge tone="demo">Demo</Badge> : <ArrowRight size={16} className="text-muted" aria-hidden />}
@@ -233,7 +342,7 @@ function StatsGrid({ data, now }: { data: HomeData; now: Date }) {
                 <p className="text-[13px] text-muted">{c.label}</p>
                 {has ? (
                   <p className="mt-0.5 flex items-baseline gap-1.5">
-                    <AnimatedNumber value={c.value!} decimals={c.decimals} suffix={c.suffix} className="text-[26px] font-bold" />
+                    <AnimatedNumber value={c.value!} decimals={c.decimals} suffix={c.suffix} className="text-[26px] font-extrabold tracking-tight" />
                     {c.extra && <span className="text-[13px] text-muted">{c.extra}</span>}
                   </p>
                 ) : (

@@ -122,7 +122,7 @@ export function DesignPage() {
 
         {/* Type */}
         <section>
-          <SectionTitle>Typography — Inter</SectionTitle>
+          <SectionTitle>Typography — Plus Jakarta Sans</SectionTitle>
           <Card className="divide-y divide-line">
             {TYPE.map(([name, cls, spec]) => (
               <div key={name} className="flex items-baseline justify-between gap-4 py-2.5">

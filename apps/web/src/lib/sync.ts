@@ -199,11 +199,13 @@ export interface Prefs {
 
 export const MAX_PINS = 3;
 export const DASHBOARD_SECTIONS: { id: DashboardSectionId; label: string }[] = [
-  { id: "briefing", label: "Daily briefing" },
   { id: "stats", label: "At a glance" },
-  { id: "schedule", label: "Today's schedule" },
   { id: "important", label: "Important" },
+  { id: "schedule", label: "Today's schedule" },
+  { id: "briefing", label: "Daily briefing" },
 ];
+/** The original default order; a layout still on it moves to the new default (Home redesign). */
+const OLD_DEFAULT_ORDER = ["briefing", "stats", "schedule", "important"];
 export const DEFAULT_DASHBOARD: DashboardItem[] = DASHBOARD_SECTIONS.map((s) => ({ id: s.id, visible: true }));
 export const DEFAULT_PREFS: Prefs = { name: "", theme: "system", pins: DEFAULT_PINS, dashboard: DEFAULT_DASHBOARD, demo: false, academic: DEFAULT_ACADEMIC, schedule: DEFAULT_SCHEDULE_SETTINGS, email: DEFAULT_EMAIL_SETTINGS, health: DEFAULT_HEALTH_SETTINGS, news: DEFAULT_NEWS_SETTINGS, calendar: DEFAULT_CALENDAR_SETTINGS, ai: DEFAULT_AI_SETTINGS, notify: DEFAULT_NOTIFY_SETTINGS, updatedAt: 0 };
 
@@ -218,6 +220,7 @@ export function normalizeDashboard(raw: unknown): DashboardItem[] {
     }
   }
   for (const s of DASHBOARD_SECTIONS) if (!out.some((o) => o.id === s.id)) out.push({ id: s.id, visible: true });
+  if (out.every((o, i) => o.visible && o.id === OLD_DEFAULT_ORDER[i])) return DEFAULT_DASHBOARD.map((d) => ({ ...d }));
   return out;
 }
 

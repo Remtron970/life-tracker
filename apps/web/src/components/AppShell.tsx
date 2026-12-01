@@ -39,7 +39,7 @@ export function AppShell() {
       </a>
       <Sidebar />
       <main id="main" tabIndex={-1} className="min-w-0 flex-1 pt-safe pb-28 outline-none md:pb-10">
-        <div className="mx-auto w-full max-w-5xl px-4 pt-5 md:px-8 md:pt-8">
+        <div className="mx-auto w-full max-w-6xl px-4 pt-5 md:px-8 md:pt-8">
           {/* Each screen fades in. There's no exit animation: waiting for one could leave
               the app stuck on the old screen when switching quickly. */}
           <motion.div key={location.pathname} variants={pageVariants} initial="initial" animate="enter">

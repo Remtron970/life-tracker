@@ -39,8 +39,8 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         // Precache the app shell (JS, CSS, fonts, icons) so it opens offline.
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
-        // Non-Latin Inter subsets still load on demand; they just aren't pre-downloaded.
-        globIgnores: ["**/inter-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*", "**/icon-1024.png"],
+        // Non-Latin and italic font files still load on demand; they just aren't pre-downloaded.
+        globIgnores: ["**/plus-jakarta-sans-{cyrillic-ext,vietnamese}-*", "**/*-italic.woff2", "**/icon-1024.png"],
         navigateFallback: "index.html",
         // Phone notifications (push + tap to open).
         importScripts: ["push-sw.js"],

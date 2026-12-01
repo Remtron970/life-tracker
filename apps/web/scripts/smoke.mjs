@@ -561,7 +561,7 @@ try {
     const order = await h.locator("main section[aria-label], main section[aria-labelledby]").evaluateAll((els) =>
       els.map((e) => e.getAttribute("aria-label") || e.querySelector("h2")?.textContent),
     );
-    const firstCard = order.find((x) => x !== "Greeting" && x !== "Install Life Tracker");
+    const firstCard = order.find((x) => x !== "Greeting" && x !== "Right now" && x !== "Install Life Tracker");
     ok(firstCard === "Important", `custom order persists after reload (first: ${firstCard})`);
     ok(!order.includes("At a glance"), "hidden section stays hidden");
     await h.getByRole("button", { name: "Turn off" }).click();

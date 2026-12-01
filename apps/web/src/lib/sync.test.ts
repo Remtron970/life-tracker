@@ -92,9 +92,15 @@ describe("normalizeDashboard", () => {
     expect(normalizeDashboard([{ id: "important", visible: false }, { id: "nope" }, { id: "important", visible: true }, "x", null, { id: "stats" }])).toEqual([
       { id: "important", visible: false },
       { id: "stats", visible: true },
-      { id: "briefing", visible: true },
       { id: "schedule", visible: true },
+      { id: "briefing", visible: true },
     ]);
+  });
+  it("moves a layout still on the original default to the new default, but keeps customized ones", () => {
+    const old = ["briefing", "stats", "schedule", "important"].map((id) => ({ id, visible: true }));
+    expect(normalizeDashboard(old)).toEqual(DEFAULT_DASHBOARD);
+    const hidden = old.map((x) => (x.id === "stats" ? { ...x, visible: false } : x));
+    expect(normalizeDashboard(hidden).map((x) => x.id)).toEqual(["briefing", "stats", "schedule", "important"]);
   });
   it("falls back to the default layout", () => {
     expect(normalizeDashboard(undefined)).toEqual(DEFAULT_DASHBOARD);
