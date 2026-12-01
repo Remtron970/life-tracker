@@ -65,8 +65,8 @@ function SidebarLink({ section }: { section: Section }) {
       end={section.path === "/"}
       aria-label={section.label}
       className={({ isActive }) =>
-        `relative flex items-center justify-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-medium transition-colors lg:justify-start ${
-          isActive ? "text-brand-ink" : "text-muted hover:bg-surface-2 hover:text-ink"
+        `relative flex items-center justify-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-medium transition-[background-color,color,translate] lg:justify-start ${
+          isActive ? "text-brand-ink" : "text-muted hover:bg-surface-2 hover:text-ink motion-safe:hover:translate-x-0.5"
         }`
       }
     >
