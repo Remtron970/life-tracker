@@ -552,7 +552,11 @@ try {
     await sheet.waitFor({ state: "detached", timeout: 1500 }).catch(() => {});
     await h.getByRole("button", { name: "Customize Home" }).click();
     await h.waitForTimeout(500);
-    for (let i = 0; i < 3; i++) await h.getByRole("button", { name: "Move Important up" }).click();
+    for (let i = 0; i < 3; i++) {
+      const up = h.getByRole("button", { name: "Move Important up" });
+      if (await up.isDisabled()) break;
+      await up.click();
+    }
     await h.getByRole("switch", { name: "At a glance" }).click();
     if (SHOTS) await h.screenshot({ path: `${SHOTS}/phone-customize.png` });
     await h.keyboard.press("Escape");
