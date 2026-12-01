@@ -22,7 +22,12 @@ Deno.serve(async (req) => {
   }
 
   // Verify before storing anything.
-  const me = await fetch(canvasApi(baseUrl).self, { headers: { Authorization: `Bearer ${token}` } });
+  let me: Response;
+  try {
+    me = await fetch(canvasApi(baseUrl).self, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15_000) });
+  } catch {
+    return json(req, 400, { error: `Couldn't find Canvas at ${new URL(baseUrl).hostname}. Check the address (it's in your browser's address bar when you use Canvas, e.g. yourschool.instructure.com).` });
+  }
   if (me.status === 401) return json(req, 400, { error: "Canvas didn't accept that token. Create a new one and try again." });
   if (!me.ok) return json(req, 400, { error: `Couldn't reach Canvas at ${new URL(baseUrl).hostname} (${me.status}).` });
   const profile = await me.json().catch(() => ({}));
